@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DocumentController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,5 +16,9 @@ Route::get('/hei', function () {
         'brukere' => User::select('id', 'name', 'email')->get(),
     ]);
 })->middleware('auth');
+
+Route::resource('documents', DocumentController::class)
+    ->only(['index', 'create', 'store'])
+    ->middleware('auth');
 
 require __DIR__.'/settings.php';

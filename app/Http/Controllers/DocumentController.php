@@ -3,32 +3,48 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DocumentController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index(): void
+    public function index(Request $request): Response
     {
-        //
+        return Inertia::render('documents/Index', [
+            'documents' => $request->user()
+                ->documents()
+                ->latest()
+                ->get(['id', 'title', 'source_url', 'created_at']),
+        ]);
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): void
+    public function create(): Response
     {
-        //
+        return Inertia::render('documents/Create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): void
+    public function store(Request $request): RedirectResponse
     {
-        //
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'source_url' => ['nullable', 'url', 'max:2048'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $request->user()->documents()->create($validated);
+
+        return to_route('documents.index');
     }
 
     /**
