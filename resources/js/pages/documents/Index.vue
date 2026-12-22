@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 
 defineProps<{
     documents: {
@@ -12,6 +12,12 @@ defineProps<{
 
 const formatDate = (value: string) =>
     new Date(value).toLocaleDateString('nb-NO');
+
+const destroy = (id: number) => {
+    router.delete(`/documents/${id}`, {
+        onBefore: () => confirm('Er du sikker på at du vil slette dokumentet?'),
+    });
+};
 </script>
 
 <template>
@@ -34,11 +40,31 @@ const formatDate = (value: string) =>
         </p>
 
         <ul v-else class="mt-6 divide-y">
-            <li v-for="doc in documents" :key="doc.id" class="py-3">
-                <div class="font-medium">{{ doc.title }}</div>
-                <div class="text-sm opacity-70">
-                    {{ formatDate(doc.created_at) }}
-                    <span v-if="doc.source_url"> · {{ doc.source_url }}</span>
+            <li
+                v-for="doc in documents"
+                :key="doc.id"
+                class="flex items-center justify-between gap-4 py-3"
+            >
+                <div>
+                    <div class="font-medium">{{ doc.title }}</div>
+                    <div class="text-sm opacity-70">
+                        {{ formatDate(doc.created_at) }}
+                        <span v-if="doc.source_url">
+                            · {{ doc.source_url }}</span
+                        >
+                    </div>
+                </div>
+                <div class="flex gap-3 text-sm">
+                    <Link :href="`/documents/${doc.id}/edit`" class="underline">
+                        Rediger
+                    </Link>
+                    <button
+                        type="button"
+                        class="text-red-600 underline"
+                        @click="destroy(doc.id)"
+                    >
+                        Slett
+                    </button>
                 </div>
             </li>
         </ul>

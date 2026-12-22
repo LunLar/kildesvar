@@ -18,7 +18,7 @@ Route::get('/hei', function () {
 })->middleware('auth');
 
 Route::resource('documents', DocumentController::class)
-    ->only(['index', 'create', 'store'])
+    ->except(['show'])
     ->middleware('auth');
 
 require __DIR__.'/settings.php';
