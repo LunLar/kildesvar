@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use App\Services\TextExtractor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Throwable;
 
 class DocumentController extends Controller
 {
@@ -35,17 +39,51 @@ class DocumentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TextExtractor $extractor): RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'source_url' => ['nullable', 'url', 'max:2048'],
-            'content' => ['required', 'string'],
-        ]);
-
-        $request->user()->documents()->create($this->validated($request));
+        $request->user()->documents()->create(
+            $this->validatedForStore($request, $extractor),
+        );
 
         return to_route('documents.index');
+    }
+
+    /**
+     * @return array{title: string, source_url: string|null, content: string}
+     */
+    private function validatedForStore(Request $request, TextExtractor $extractor): array
+    {
+        $input = $request->validate([
+            'title' => ['nullable', 'string', 'max:255', 'required_without:file'],
+            'source_url' => ['nullable', 'url', 'max:2048'],
+            'content' => ['nullable', 'string', 'required_without:file'],
+            'file' => ['nullable', 'file', 'max:2048', 'extensions:txt,md,pdf'],
+        ]);
+
+        $file = $request->file('file');
+        $title = $input['title'] ?? null;
+
+        if ($file === null) {
+            $content = (string) $input['content'];
+        } else {
+            try {
+                $content = $extractor->extract($file);
+            } catch (RuntimeException $e) {
+                throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            } catch (Throwable) {
+                throw ValidationException::withMessages([
+                    'file' => 'Kunne ikke lese filen. Er den ødelagt eller passordbeskyttet?',
+                ]);
+            }
+
+            $title ??= pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        }
+
+        return [
+            'title' => mb_substr((string) $title, 0, 255),
+            'source_url' => $input['source_url'] ?? null,
+            'content' => $content,
+        ];
     }
 
     /**

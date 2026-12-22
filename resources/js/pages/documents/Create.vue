@@ -5,18 +5,38 @@ import { Form, Head, Link } from '@inertiajs/vue3';
 <template>
     <Head title="Nytt dokument" />
 
-    <div class="mx-auto max-w-3xl p-6">
+    <div class="mx-auto w-full max-w-3xl p-6">
         <h1 class="text-2xl font-bold">Nytt dokument</h1>
 
         <Form
             action="/documents"
             method="post"
             #default="{ errors, processing }"
-            class="mt-6 space-y-4"
+            class="mt-6 space-y-6"
         >
             <div>
+                <label for="file" class="block text-sm font-medium">
+                    Last opp fil (.txt, .md eller .pdf, maks 2 MB)
+                </label>
+                <input
+                    id="file"
+                    name="file"
+                    type="file"
+                    accept=".txt,.md,.pdf"
+                    class="mt-1 block w-full text-sm"
+                />
+                <p v-if="errors.file" class="text-sm text-red-600">
+                    {{ errors.file }}
+                </p>
+                <p class="mt-1 text-sm opacity-70">
+                    Eller skriv inn tittel og tekst under. Er en fil valgt,
+                    brukes den.
+                </p>
+            </div>
+
+            <div>
                 <label for="title" class="block text-sm font-medium">
-                    Tittel
+                    Tittel (valgfri ved filopplasting)
                 </label>
                 <input
                     id="title"
@@ -46,7 +66,7 @@ import { Form, Head, Link } from '@inertiajs/vue3';
 
             <div>
                 <label for="content" class="block text-sm font-medium">
-                    Innhold
+                    Innhold (hvis du ikke laster opp fil)
                 </label>
                 <textarea
                     id="content"
@@ -65,7 +85,7 @@ import { Form, Head, Link } from '@inertiajs/vue3';
                     :disabled="processing"
                     class="rounded border px-3 py-2"
                 >
-                    Lagre
+                    {{ processing ? 'Laster opp …' : 'Lagre' }}
                 </button>
                 <Link href="/documents" class="text-sm underline">
                     Avbryt
